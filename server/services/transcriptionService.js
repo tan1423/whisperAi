@@ -1,12 +1,13 @@
 const Transcription = require('../models/Transcription');
 const openaiService = require('./openaiService');
 const assemblyaiService = require('./assemblyaiService');
+const whisperLocalService = require('./whisperLocalService');
 
 class TranscriptionService {
-  async createTranscription(audioBuffer, filename, mimeType, provider = 'openai') {
+  async createTranscription(audioBuffer, filename, mimeType, provider = 'local') {
     try {
       let transcribedText;
-      
+
       // Choose transcription provider
       if (provider === 'assemblyai') {
         // Transcribe audio using AssemblyAI
@@ -15,9 +16,16 @@ class TranscriptionService {
           filename,
           mimeType
         );
-      } else {
-        // Default: Transcribe audio using OpenAI
+      } else if (provider === 'openai') {
+        // Transcribe audio using OpenAI API (requires API key)
         transcribedText = await openaiService.transcribeAudio(
+          audioBuffer,
+          filename,
+          mimeType
+        );
+      } else {
+        // Default: Local Whisper (no API key required)
+        transcribedText = await whisperLocalService.transcribeAudio(
           audioBuffer,
           filename,
           mimeType

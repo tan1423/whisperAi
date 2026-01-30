@@ -1,7 +1,7 @@
 {
   "name": "whisper-ai-app",
   "version": "1.0.0",
-  "description": "Speech to text app using Whisper OpenAI API with cursor hover detection",
+  "description": "Speech to text app using local Whisper (open-source, no API key required)",
   "main": "server/index.js",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"npm run client\"",
@@ -9,7 +9,8 @@
     "client": "cd client && npm start",
     "install-server": "cd server && npm install",
     "install-client": "cd client && npm install",
-    "install-all": "npm install && npm run install-server && npm run install-client"
+    "install-all": "npm install && npm run install-server && npm run install-client",
+    "setup": "npm run install-all"
   },
   "keywords": ["whisper", "openai", "speech-to-text", "mern"],
   "author": "",

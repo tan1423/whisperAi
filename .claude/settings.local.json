@@ -24,7 +24,10 @@
       "Bash(npm install)",
       "Bash(npm run build:renderer:*)",
       "Bash(npm start)",
-      "Bash(timeout /t 5)"
+      "Bash(timeout /t 5)",
+      "Bash(npm run build:*)",
+      "Bash(ffmpeg:*)",
+      "Bash(npm install:*)"
     ]
   }
 }
