@@ -9,7 +9,7 @@ const Store = require('electron-store');
 let store;
 
 // Modules - load lazily
-let TrayManager, AudioRecorder, KeyboardSimulator, OpenAIService, OverlayWindow;
+let TrayManager, AudioRecorder, KeyboardSimulator, WhisperLocalService, OverlayWindow;
 
 // Global instances
 let mainWindow = null;
@@ -17,7 +17,7 @@ let overlayWindow = null;
 let tray = null;
 let recorder = null;
 let keyboard = null;
-let openaiService = null;
+let whisperService = null;
 let isRecording = false;
 
 function createMainWindow() {
@@ -177,8 +177,8 @@ function setupIPC() {
       const audioBuffer = Buffer.from(audioData);
       console.log('Received audio data:', audioBuffer.length, 'bytes');
 
-      // Transcribe with OpenAI Whisper
-      const text = await openaiService.transcribe(audioBuffer, 'recording.webm');
+      // Transcribe with local Whisper (no API key needed)
+      const text = await whisperService.transcribe(audioBuffer, 'recording.webm');
 
       if (!text || text.trim().length === 0) {
         throw new Error('Empty transcription');
@@ -206,7 +206,7 @@ function setupIPC() {
 
   ipcMain.handle('get-settings', () => {
     return {
-      openaiApiKey: store.get('openaiApiKey', ''),
+      whisperModel: store.get('whisperModel', 'base.en'),
       hotkey: store.get('hotkey', 'Ctrl+Shift+Space'),
       autoType: store.get('autoType', true),
       useClipboard: store.get('useClipboard', true),
@@ -219,11 +219,6 @@ function setupIPC() {
     Object.entries(settings).forEach(([key, value]) => {
       store.set(key, value);
     });
-
-    // Update OpenAI service with new API key
-    if (settings.openaiApiKey) {
-      openaiService.updateApiKey(settings.openaiApiKey);
-    }
 
     // Re-register hotkey if it changed
     if (settings.hotkey && settings.hotkey !== oldHotkey) {
@@ -241,6 +236,32 @@ function setupIPC() {
     }
 
     return { success: true };
+  });
+
+  // Whisper model management
+  ipcMain.handle('get-whisper-models', () => {
+    return whisperService.getAvailableModels();
+  });
+
+  ipcMain.handle('download-whisper-model', async (event, modelType) => {
+    try {
+      const modelPath = await whisperService.downloadModel(modelType, (progress) => {
+        // Send progress updates to renderer
+        if (mainWindow) {
+          mainWindow.webContents.send('model-download-progress', progress);
+        }
+      });
+      // Re-initialize with new model
+      await whisperService.initialize();
+      store.set('whisperModel', modelType);
+      return { success: true, modelPath };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('check-whisper-dependencies', async () => {
+    return await whisperService.checkDependencies();
   });
 
   // Test a hotkey before saving (to check if it's available)
@@ -312,7 +333,7 @@ async function initialize() {
   // Initialize store
   store = new Store({
     defaults: {
-      openaiApiKey: process.env.OPENAI_API_KEY || '',
+      whisperModel: 'small', // Better multilingual model for Hindi
       hotkey: 'Ctrl+Shift+Space',
       autoType: true,
       useClipboard: true,
@@ -324,13 +345,14 @@ async function initialize() {
   TrayManager = require('./tray');
   AudioRecorder = require('./recorder');
   KeyboardSimulator = require('./keyboard');
-  OpenAIService = require('./services/openaiService');
+  WhisperLocalService = require('./services/whisperLocalService');
   OverlayWindow = require('./windows/overlayWindow');
 
   // Initialize services
   recorder = new AudioRecorder();
   keyboard = new KeyboardSimulator();
-  openaiService = new OpenAIService(store.get('openaiApiKey'));
+  whisperService = new WhisperLocalService();
+  await whisperService.initialize();
 
   // Create windows
   createMainWindow();

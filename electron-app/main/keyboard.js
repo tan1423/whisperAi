@@ -41,13 +41,10 @@ class KeyboardSimulator {
       const { exec } = require('child_process');
 
       return new Promise((resolve) => {
-        // Use PowerShell to send Ctrl+V
-        const psScript = `
-          Add-Type -AssemblyName System.Windows.Forms
-          [System.Windows.Forms.SendKeys]::SendWait("^v")
-        `;
+        // Use PowerShell to send Ctrl+V (single line command)
+        const psCommand = `powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^v')"`;
 
-        exec(`powershell -Command "${psScript.replace(/"/g, '\\"').replace(/\n/g, ' ')}"`, (error) => {
+        exec(psCommand, (error) => {
           if (error) {
             console.error('SendKeys error:', error);
             // Even if there's an error, the text is in clipboard

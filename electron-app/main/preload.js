@@ -11,6 +11,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
   testHotkey: (hotkey) => ipcRenderer.invoke('test-hotkey', hotkey),
 
+  // Whisper model management (local, no API key needed)
+  getWhisperModels: () => ipcRenderer.invoke('get-whisper-models'),
+  downloadWhisperModel: (modelType) => ipcRenderer.invoke('download-whisper-model', modelType),
+  checkWhisperDependencies: () => ipcRenderer.invoke('check-whisper-dependencies'),
+  onModelDownloadProgress: (callback) => {
+    ipcRenderer.on('model-download-progress', (event, data) => callback(data));
+    return () => ipcRenderer.removeListener('model-download-progress', callback);
+  },
+
   // History
   getHistory: () => ipcRenderer.invoke('get-history'),
   clearHistory: () => ipcRenderer.invoke('clear-history'),
