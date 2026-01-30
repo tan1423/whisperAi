@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir node_modulesassemblyai /b)",
+      "Bash(npm ls:*)",
+      "Bash(npm run dev:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(taskkill:*)",
+      "Bash(cmd //c \"taskkill /PID 6348 /F\")",
+      "Bash(timeout /t 3 /nobreak)",
+      "Bash(git init:*)",
+      "Bash(git config:*)",
+      "Bash(git add:*)",
+      "Bash(gh auth:*)",
+      "Bash(where:*)",
+      "Bash(winget install:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nInitial commit: WhisperFlow Speech-to-Text Application\n\nFeatures:\n- React frontend with premium dark theme UI\n- Express.js backend with MongoDB\n- Multi-provider transcription support:\n  - OpenAI Whisper API\n  - AssemblyAI API\n  - Browser-native Web Speech API \\(free\\)\n- Audio recording with MediaRecorder API\n- Transcription history management\n- AI-powered text summarization\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git branch:*)",
+      "Bash(git push:*)",
+      "Bash(git remote set-url:*)",
+      "Bash(tree:*)",
+      "Bash(copy \"c:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\wispher ai\\\\server\\\\.env\" \"c:\\\\Users\\\\HP\\\\OneDrive\\\\Desktop\\\\wispher ai\\\\electron-app\\\\.env\")",
+      "Bash(npm install)",
+      "Bash(npm run build:renderer:*)",
+      "Bash(npm start)",
+      "Bash(timeout /t 5)"
+    ]
+  }
+}
