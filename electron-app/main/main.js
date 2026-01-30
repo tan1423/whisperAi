@@ -69,20 +69,48 @@ function createTray() {
   tray.create();
 }
 
-function registerGlobalHotkey() {
+// Convert user-friendly hotkey format to Electron accelerator format
+function convertToElectronHotkey(hotkey) {
+  if (!hotkey) return 'CommandOrControl+Shift+Space';
+
+  // Replace Ctrl with CommandOrControl for cross-platform support
+  let electronHotkey = hotkey
+    .replace(/Ctrl/gi, 'CommandOrControl')
+    .replace(/\s+/g, '') // Remove spaces
+    .replace(/\+\+/g, '+'); // Fix double plus
+
+  return electronHotkey;
+}
+
+// Convert Electron accelerator format to user-friendly format
+function convertToDisplayHotkey(electronHotkey) {
+  if (!electronHotkey) return 'Ctrl+Shift+Space';
+
+  return electronHotkey
+    .replace(/CommandOrControl/gi, 'Ctrl')
+    .replace(/Command/gi, 'Ctrl');
+}
+
+function registerGlobalHotkey(customHotkey = null) {
   // Unregister existing shortcuts first
   globalShortcut.unregisterAll();
 
-  // Register Ctrl+Shift+Space for global dictation
-  const registered = globalShortcut.register('CommandOrControl+Shift+Space', () => {
+  // Get hotkey from store or use provided one
+  const userHotkey = customHotkey || store.get('hotkey', 'Ctrl+Shift+Space');
+  const electronHotkey = convertToElectronHotkey(userHotkey);
+
+  // Register the global hotkey
+  const registered = globalShortcut.register(electronHotkey, () => {
     console.log('Global hotkey pressed!');
     toggleRecording();
   });
 
   if (!registered) {
-    console.error('Failed to register global shortcut');
+    console.error('Failed to register global shortcut:', electronHotkey);
+    return { success: false, error: 'Failed to register hotkey. It may be in use by another application.' };
   } else {
-    console.log('Global shortcut Ctrl+Shift+Space registered successfully');
+    console.log('Global shortcut registered successfully:', electronHotkey);
+    return { success: true, hotkey: userHotkey };
   }
 }
 
@@ -186,6 +214,8 @@ function setupIPC() {
   });
 
   ipcMain.handle('save-settings', (event, settings) => {
+    const oldHotkey = store.get('hotkey');
+
     Object.entries(settings).forEach(([key, value]) => {
       store.set(key, value);
     });
@@ -195,7 +225,46 @@ function setupIPC() {
       openaiService.updateApiKey(settings.openaiApiKey);
     }
 
+    // Re-register hotkey if it changed
+    if (settings.hotkey && settings.hotkey !== oldHotkey) {
+      const result = registerGlobalHotkey(settings.hotkey);
+      if (!result.success) {
+        // Revert to old hotkey if registration failed
+        store.set('hotkey', oldHotkey);
+        registerGlobalHotkey(oldHotkey);
+        return { success: false, error: result.error };
+      }
+      // Update tray tooltip with new hotkey
+      if (tray) {
+        tray.updateHotkey(settings.hotkey);
+      }
+    }
+
     return { success: true };
+  });
+
+  // Test a hotkey before saving (to check if it's available)
+  ipcMain.handle('test-hotkey', (event, hotkey) => {
+    const electronHotkey = convertToElectronHotkey(hotkey);
+
+    // Temporarily unregister current hotkey
+    globalShortcut.unregisterAll();
+
+    // Try to register new hotkey
+    const registered = globalShortcut.register(electronHotkey, () => {});
+
+    if (registered) {
+      // Unregister test hotkey and restore original
+      globalShortcut.unregisterAll();
+      const currentHotkey = store.get('hotkey', 'Ctrl+Shift+Space');
+      registerGlobalHotkey(currentHotkey);
+      return { success: true, available: true };
+    } else {
+      // Restore original hotkey
+      const currentHotkey = store.get('hotkey', 'Ctrl+Shift+Space');
+      registerGlobalHotkey(currentHotkey);
+      return { success: true, available: false, error: 'Hotkey is already in use by another application' };
+    }
   });
 
   ipcMain.handle('get-history', () => {

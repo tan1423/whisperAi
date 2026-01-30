@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Settings
   getSettings: () => ipcRenderer.invoke('get-settings'),
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
+  testHotkey: (hotkey) => ipcRenderer.invoke('test-hotkey', hotkey),
 
   // History
   getHistory: () => ipcRenderer.invoke('get-history'),

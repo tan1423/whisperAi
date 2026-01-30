@@ -7,6 +7,7 @@ class TrayManager {
     this.onToggleRecording = onToggleRecording;
     this.isRecording = false;
     this.tray = null;
+    this.hotkey = 'Ctrl+Shift+Space';
   }
 
   create() {
@@ -25,7 +26,7 @@ class TrayManager {
     }
 
     this.tray = new Tray(trayIcon.resize({ width: 16, height: 16 }));
-    this.tray.setToolTip('WhisperFlow - Press Ctrl+Shift+Space to dictate');
+    this.tray.setToolTip(`WhisperFlow - Press ${this.hotkey} to dictate`);
     this.updateContextMenu();
 
     // Show window on tray click
@@ -93,7 +94,7 @@ class TrayManager {
     if (isRecording) {
       this.tray.setToolTip('WhisperFlow - Recording...');
     } else {
-      this.tray.setToolTip('WhisperFlow - Press Ctrl+Shift+Space to dictate');
+      this.tray.setToolTip(`WhisperFlow - Press ${this.hotkey} to dictate`);
     }
 
     // Update context menu
@@ -131,6 +132,14 @@ class TrayManager {
     }
 
     return nativeImage.createFromBuffer(canvas, { width: size, height: size });
+  }
+
+  updateHotkey(hotkey) {
+    this.hotkey = hotkey;
+    // Update tooltip with new hotkey
+    if (!this.isRecording) {
+      this.tray.setToolTip(`WhisperFlow - Press ${this.hotkey} to dictate`);
+    }
   }
 
   destroy() {

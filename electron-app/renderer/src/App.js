@@ -9,10 +9,26 @@ function App() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [lastTranscription, setLastTranscription] = useState(null);
   const [error, setError] = useState(null);
+  const [hotkey, setHotkey] = useState('Ctrl+Shift+Space');
 
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
   const streamRef = useRef(null);
+
+  // Load settings to get current hotkey
+  useEffect(() => {
+    const loadHotkey = async () => {
+      try {
+        const settings = await window.electronAPI?.getSettings();
+        if (settings?.hotkey) {
+          setHotkey(settings.hotkey);
+        }
+      } catch (err) {
+        console.error('Failed to load hotkey:', err);
+      }
+    };
+    loadHotkey();
+  }, [activeTab]); // Reload when switching tabs (in case settings changed)
 
   // Audio recording functions
   const startAudioRecording = async () => {
@@ -200,7 +216,12 @@ function App() {
             </button>
 
             <div className="hotkey-hint">
-              Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> anywhere to dictate
+              Press {hotkey.split('+').map((key, i) => (
+                <span key={i}>
+                  {i > 0 && ' + '}
+                  <kbd>{key}</kbd>
+                </span>
+              ))} anywhere to dictate
             </div>
 
             {lastTranscription && (
